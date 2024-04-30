@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# v0.2.5
+# v0.2.6
 
 # ##############
 # # Exit Codes #
@@ -50,6 +50,14 @@ cleanUpBrew() {
 	brew=${brew//&gt;/>}
 	brew=${brew//&lt;/<}
 	echo "$brew"
+}
+
+cleanUpBrew2() {
+	echo "$1" | sed -e '
+		s/<code><pre style=\"white-space: pre-wrap;\">//g ; 
+		s/&gt;/>/g ;
+		s/&lt;/</g ;
+		s/<\/pre><\/code>//g'
 }
 
 # ######################
@@ -301,10 +309,27 @@ do
 			fi
 		else
 			talk "[ ${GREEN}Ok${NC} ]\n"
+			
+			
+			checkSED=`command -v sed`
+			resultSED=$?
+			if [ $resultSED -ne 0 ]; then
+				talk "Checking for sed command.........................."
+				talk "[ ${YELLOW}Warning${NC} ]\n"
+				talk "\t'sed' not found on server, using slower method\n"
+			fi
+			
+			
 			talk "Cleaning up brew (this may take a while).........."
 
 			timeBefore=$(date +"%s")
-			brew=$(cleanUpBrew "$brew")
+			
+			if [ $resultSED -ne 0 ]; then
+				brew=$(cleanUpBrew "$brew")
+			else
+				brew=$(cleanUpBrew2 "$brew")
+			fi
+			
 			timeAfter=$(date +"%s")
 			totalTime=$((timeAfter-timeBefore))
 
