@@ -2,31 +2,97 @@
 
 # a new implementation by Nemo, who wants to do things different enough that he's starting over. Also means this is a minimum viable implementation for now
 
-# usage: 
+# usage:
 # $1 - shareID
 # $2 - baseURL  (optional)
 #   defaults to https://homebrewery.naturalcrit.com
 #   likely alt to be given is http://localhost:8000
+# $3 - name (to be used as filename) (optional)
+#   defaults to the title found in the brew metadata
+#
+# Note on baseURL: $2 param can be given as "" on the commandline
+# Thus using default baseURL but still allows specification of $3 as name
+#
+# Note on IDs: Each brew has *TWO* IDs:
+#     - edit ID - used in the $baseURL/edit/$editID path
+#     - share ID - used in the /download/, share/ and /source/ paths
+#       - /download/ = properties, css and doc blocks, each encapsulated in ```.
+#           This is what the "New > from file" expects, and the primary focus of this script
+#       - /share/ = a nice webpage with an internal json version of document, and also document stats (edit version, creation and last modified datetimes, and so on)
+#           I grab this for a few extra bits of info
+#       - /source/ = older version of what "download" provides. It's html encapsulatyed (<code><pre>) and html encodes "<>&".
+#           There isn't a reason to use this, so I dont.
 
-# TODO: consider an entry like backupBrews with it's -b param which gives title and ID in one. I could do one with editURL,shareID,title as a triplet
-# ...then calculate the baseURL from the editURL
+
+# note on "publications_map.csv"
+#   This is a CSV I use with three fields
+#       1. full edit URL ($baseURL/edit/$editID)
+#       2. shareID
+#       3. Name (likely related to the title, but maybe simpler)
+#   I mention this as a potential config file for this script, where
+#       field 2 maps to $1
+#       field 1 can be parsed to provide baseURL
+#       field 3 provides the name
+#   This would be more or less the equivalent to the -b option in the backupBrews script
+#   TODO: look into implementing this!
 
 
 [ -z "$1" ] && echo "\$1 as shareID. optional \$2 as baseURL (perhaps http://localhost:8000" && exit 1
 
 shareID=$1
 baseurl=${2:-https://homebrewery.naturalcrit.com}
+name=${3}
 dt=$(date +%FT%T)
 
-curl -s "$baseurl/share/$shareID" | grep script.start_app | sed -e 's/.*script.start_app(//g ; s/)..script.*//g' | jq '. | del(.brew ["textBin", "text", "style"] )' > $1.$dt.meta
-curl -s "$baseurl/source/$shareID" > $1.$dt
+# download content and meta, save to a unique name
 
-# TODO: 
-# * identify what's in textBin, text and style - do they need keeping? (I suspect not because those are in the 'source' ??
-# * review the "cleanup" that backupBrews did. Do I need it?
-# * rename to the 'Title' from the meta
-#   * should I use a commandline Title for the final filename, or use the 'title' field in the meta? 
-# * report the version (from the meta) of each brew obtained
-#   * maybe report in git log friendly form?
+    # download | cleanup > save         # TODO: what "cleanup"?
+curl -s "$baseurl/download/$shareID" > ${shareID}.${dt}
+curl -s "$baseurl/share/$shareID" | grep script.start_app | sed -e 's/.*script.start_app(//g ; s/)..script.*//g' | jq '. | del(.brew ["textBin", "text", "style"] )' > ${shareID}.${dt}.meta
+    # note that while the intention logic here is "get the 'download' version,
+    # then get a few extra bits of metadata from the 'share' version,
+    # from an information perspective the "share" version is a superset of
+    # the "download version.
+    # I could replace the 'download' and construct it from the 'share' via:
+    # * metadata: jq '.brew | [.title,.description,.tags,.systems,.renderer,.theme,.snippets]' (barely the start of the solution for this. More fields maybe + yaml output
+    # * style: jq -r '.brew.style'
+    # * text: jq -r '.brew.text'
+    # ...basically I don't do this because not worth it!
 
-ls -l $1.$dt.meta $1.$dt
+
+# Note that the ID can begin with a "-" which is a real pain when it happens.
+
+# Let's make it nice for humans: rename from the temporary shareID.date to...
+    # If in a git repo, then rename to "name" and assume git handles versioning
+    # If not in a git repo, then rename to name.version (or name.updatedAt)
+
+isgitrepo=$(git rev-parse --is-inside-work-tree 2>/dev/null) # "true" if true
+version=$(cat -- ${shareID}.${dt}.meta | jq ".brew.version")     # version from the metadata
+updatedat=$(cat -- ${shareID}.${dt}.meta | jq -r ".brew.updatedAt") # last update time from metadata
+
+# calculate name if none set
+[ -z "$name" ] && name=$(cat -- ${shareID}.${dt}.meta | jq -r ".brew.title")
+
+# rename appropriately
+case $isgitrepo in
+    true)
+        # git repos get generic names, and file overwrites, no questions asked
+        mv -- "${shareID}.${dt}.meta" "${name}.meta"
+        mv -- "${shareID}.${dt}"      "${name}".md
+
+        echo "'$name' updated to version $version (from $updatedat)"
+        # TODO: consider updating the report to only trigger if there is a difference from the previous, thus making this usable within git
+        # ...OR embedding git commands to within here
+        ;;
+    *)
+        # non-git repos gets per-version/timestamp filenames, and checks for overwriting
+        shim="${updatedAt}"   # if you want datestamped filenames
+        shim="v${version}"     # if you want version named filenames
+        if [ ! -e "$name.$shim" ] ; then
+            mv -- "${shareID}.${dt}.meta" "${name}.${shim}.meta"
+            mv -- "${shareID}.${dt}"      "${name}.${shim}".md
+            echo "Saved '$name.$shim' (version $version from $updatedat)"
+        fi
+        ;;
+esac
+

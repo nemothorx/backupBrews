@@ -1,3 +1,23 @@
+# getBrew.sh
+
+A new implementation of the backupBrews concept, with differing flexibility
+
+## backupbrew -isms
+- save to an arbitrary location
+- sanity check brew exists before attempting to obtain
+- can retrieve multiple from a single commandline
+- alter output verbosity
+- alter date format in output filenames
+- obtains markdown from /source/ URL, then cleans it up
+
+## getBrew -isms
+- handle alternate homebrewery URLs (ie, localhost install)
+- save to names suitable for git (ie, no date or version number in filename)
+- output suitable for inclusion in a git log
+- obtains markdown from /download/, does not require cleaning up
+- obtains additional metadata from /share/
+
+
 # backupBrews.sh
 
 For backing up brews created on https://homebrewery.naturalcrit.com
