@@ -28,11 +28,11 @@
 #   This is a CSV I use with three fields
 #       1. full edit URL ($baseURL/edit/$editID)
 #       2. shareID
-#       3. Name (likely related to the title, but maybe simpler)
+#       3. Name (likely related to the title, but not required)
 #   I mention this as a potential config file for this script, where
 #       field 2 maps to $1
-#       field 1 can be parsed to provide baseURL
-#       field 3 provides the name
+#       field 1 can be parsed to provide baseURL (ie, $2)
+#       field 3 provides the name for $3
 #   This would be more or less the equivalent to the -b option in the backupBrews script
 #   TODO: look into implementing this!
 
