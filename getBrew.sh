@@ -37,7 +37,10 @@
 #   TODO: look into implementing this!
 
 
-[ -z "$1" ] && echo "\$1 as shareID. optional \$2 as baseURL (perhaps http://localhost:8000" && exit 1
+[ -z "$1" ] && echo "\$1 as shareID.
+\$2 (optional) as baseURL (default: https://homebrewery.naturalcrit.com)
+\$3 (optional) as filename (default: brew title obtained from it's metadata)
+" && exit 1
 
 shareID=$1
 baseurl=${2:-https://homebrewery.naturalcrit.com}
