@@ -79,13 +79,20 @@ updatedat=$(cat -- ${shareID}.${dt}.meta | jq -r ".brew.updatedAt") # last updat
 # rename appropriately
 case $isgitrepo in
     true)
-        # git repos get generic names, and file overwrites, no questions asked
-        mv -- "${shareID}.${dt}.meta" "${name}.meta"
-        mv -- "${shareID}.${dt}"      "${name}".md
+        # test for differences.
+        #   # note we dont check for meta differences. 
+        #   # If changes in the meta are important to you (eg: snippets, authors, published status, theme, or other things), or even just views for statistics, then this code will need updating to suit those needs! 
+        if $(diff -q "${shareID}.${dt}" "${name}".md >/dev/null) ; then
+            # exit0 = no change in markdown. Dump what we got
+            rm "${shareID}.${dt}.meta" "${shareID}.${dt}"
+        else
+            # markdown has changed, so let's rename to keep them for posterity
+            mv -- "${shareID}.${dt}.meta" "${name}.meta"
+            mv -- "${shareID}.${dt}"      "${name}".md
+            echo "'$name' updated to version $version (from $updatedat)"
+            # todo: consider a `git add` on these files, maybe even a commit with the above echo as the git commit message?!
+        fi
 
-        echo "'$name' updated to version $version (from $updatedat)"
-        # TODO: consider updating the report to only trigger if there is a difference from the previous, thus making this usable within git
-        # ...OR embedding git commands to within here
         ;;
     *)
         # non-git repos gets per-version/timestamp filenames, and checks for overwriting
