@@ -82,9 +82,9 @@ case $isgitrepo in
         # test for differences.
         #   # note we dont check for meta differences. 
         #   # If changes in the meta are important to you (eg: snippets, authors, published status, theme, or other things), or even just views for statistics, then this code will need updating to suit those needs! 
-        if $(diff -q "${shareID}.${dt}" "${name}".md >/dev/null) ; then
+        if $(diff -q -- "${shareID}.${dt}" "${name}".md >/dev/null) ; then
             # exit0 = no change in markdown. Dump what we got
-            rm "${shareID}.${dt}.meta" "${shareID}.${dt}"
+            rm -- "${shareID}.${dt}.meta" "${shareID}.${dt}"
         else
             # markdown has changed, so let's rename to keep them for posterity
             mv -- "${shareID}.${dt}.meta" "${name}.meta"
