@@ -51,7 +51,10 @@ dt=$(date +%FT%T)
 
     # download | cleanup > save         # TODO: what "cleanup"?
 curl -s "$baseurl/download/$shareID" > ${shareID}.${dt}
-curl -s "$baseurl/share/$shareID" | grep script.start_app | sed -e 's/.*script.start_app(//g ; s/)..script.*//g' | jq '. | del(.brew ["textBin", "text", "style"] )' > ${shareID}.${dt}.meta
+# this was 3.21.x and earlier
+# curl -s "$baseurl/share/$shareID" | grep script.start_app | sed -e 's/.*script.start_app(//g ; s/)..script.*//g' | jq '. | del(.brew ["textBin", "text", "style"] )' > ${shareID}.${dt}.meta
+# this is now for 3.22.0 and onwards:
+curl -s "$baseurl/share/$shareID" | grep window.__INITIAL_PROPS__ | sed -e 's/.*window.__INITIAL_PROPS__ = //g ; s/<.script>//g' | jq '. | del(.brew ["textBin", "text", "style"] )' > ${shareID}.${dt}.meta
     # note that while the intention logic here is "get the 'download' version,
     # then get a few extra bits of metadata from the 'share' version,
     # from an information perspective the "share" version is a superset of
@@ -62,6 +65,15 @@ curl -s "$baseurl/share/$shareID" | grep script.start_app | sed -e 's/.*script.s
     # * text: jq -r '.brew.text'
     # ...basically I don't do this because not worth it!
 
+zcount=0
+[ ! -s ${shareID}.${dt} ] && zcount=$((zcount+1))
+[ ! -s ${shareID}.${dt}.meta ] && zcount=$((zcount+1))
+
+if [ $zcount -gt 0 ]  ; then
+    echo "!! Got $zcount zero-sized files"
+    ls -l "${shareID}.${dt}" "${shareID}.${dt}.meta"
+    echo "...I see no reason to continue"
+fi
 
 # Note that the ID can begin with a "-" which is a real pain when it happens.
 
