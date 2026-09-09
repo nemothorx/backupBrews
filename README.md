@@ -27,6 +27,12 @@ This repo includes the backupbrews revision history:
 * Version 0.2.5 obtained from original pastebin, late May 2023
   - https://pastebin.com/hkx0NXid
 
+
+# brewmap2urls.sh
+
+Convert my local "publications_map.csv" file (editURL,shareID,name) into two full URLs
+
+
 ## backupbrew -isms
 - save to an arbitrary location
 - sanity check brew exists before attempting to obtain
@@ -34,4 +40,5 @@ This repo includes the backupbrews revision history:
 - alter output verbosity
 - alter date format for saved filenames
 - obtains markdown from /source/ URL, then cleans it up
+
 
